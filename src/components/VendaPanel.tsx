@@ -26,7 +26,7 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
       sb.from('vendas').select('*').eq('id', id).single(),
       sb.from('venda_itens').select('*').eq('venda_id', id).order('criado_em'),
     ])
-    if (v.data) setVenda({ ...(v.data as any), total: +v.data.total })
+    if (v.data) { const nv = { ...(v.data as any), total: +v.data.total }; vendaRef.current = nv; setVenda(nv) }
     if (i.data) {
       const lista = i.data.map((x: any) => ({ ...x, quantidade: +x.quantidade, preco_unit: +x.preco_unit, total: +x.total }))
       itensRef.current = lista
@@ -67,7 +67,7 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
     if (modo === 'atendente') { toast('Bipe a comanda primeiro', true); bip(false); return null }
     const { data, error } = await sb.from('vendas').insert({}).select().single()
     if (error) { toast(erroMsg(error), true); return null }
-    setVenda({ ...(data as any), total: 0 }); vendaRef.current = data as any
+    const nv = { ...(data as any), total: 0 }; vendaRef.current = nv; setVenda(nv)
     return data.id
   }
 
