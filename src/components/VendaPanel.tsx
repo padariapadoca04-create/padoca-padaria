@@ -19,7 +19,6 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
   const [cartOpen, setCartOpen] = useState(false)
   const [flash, setFlash] = useState<string | null>(null)
   const scan = useRef<ScannerRef>(null)
-  const ocupado = useRef(false)
   const vendaRef = useRef<Venda | null>(null); vendaRef.current = venda
 
   const carregar = useCallback(async (id: string) => {
@@ -28,7 +27,11 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
       sb.from('venda_itens').select('*').eq('venda_id', id).order('criado_em'),
     ])
     if (v.data) setVenda({ ...(v.data as any), total: +v.data.total })
-    if (i.data) setItens(i.data.map((x: any) => ({ ...x, quantidade: +x.quantidade, preco_unit: +x.preco_unit, total: +x.total })))
+    if (i.data) {
+      const lista = i.data.map((x: any) => ({ ...x, quantidade: +x.quantidade, preco_unit: +x.preco_unit, total: +x.total }))
+      itensRef.current = lista
+      setItens(lista)
+    }
   }, [])
 
   // tempo real: atendente lança, caixa vê na hora
@@ -44,18 +47,18 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
   }, [venda?.id, carregar])
   const fimRef = useRef(fim); fimRef.current = fim
 
-  const limpar = () => { setVenda(null); setItens([]); setCartOpen(false); scan.current?.focus() }
+  const limpar = () => { setVenda(null); vendaRef.current = null; itensRef.current = []; setItens([]); setCartOpen(false); scan.current?.focus() }
 
   const abrirComanda = useCallback(async (n: number) => {
     const atual = vendaRef.current
-    if (atual && atual.comanda_numero == null && itens.length && modo === 'caixa') {
+    if (atual && atual.comanda_numero == null && itensRef.current.length && modo === 'caixa') {
       return toast('Finalize ou limpe a venda de balcão antes de abrir uma comanda', true)
     }
     const { data, error } = await sb.rpc('abrir_comanda', { p_numero: n })
     if (error) { bip(false); return toast(erroMsg(error), true) }
     bip(); await carregar(data as string)
     toast(`${nomeComanda(n)} aberta`)
-  }, [carregar, itens.length, modo, toast])
+  }, [carregar, modo, toast])
 
   useEffect(() => { if (abrir != null) { abrirComanda(abrir); onAberto?.() } }, [abrir])
 
@@ -68,14 +71,19 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
     return data.id
   }
 
-  async function addItem(p: Produto, quantidade: number, total: number, origem: string, codigo?: string) {
-    if (ocupado.current) return
-    ocupado.current = true
-    try {
+  // fila: bipes rápidos esperam a vez em vez de serem perdidos
+  const fila = useRef<Promise<void>>(Promise.resolve())
+  const itensRef = useRef<Item[]>([]); itensRef.current = itens
+  function addItem(p: Produto, quantidade: number, total: number, origem: string, codigo?: string) {
+    fila.current = fila.current.then(() => addItemAgora(p, quantidade, total, origem, codigo)).catch(() => {})
+    return fila.current
+  }
+  async function addItemAgora(p: Produto, quantidade: number, total: number, origem: string, codigo?: string) {
+    {
       const id = await garantirVenda()
       if (!id) return
       // unidade repetida soma na mesma linha
-      const igual = origem !== 'balanca' && p.unidade === 'UN' && itens.find((i) => i.produto_id === p.id && i.origem !== 'balanca')
+      const igual = origem !== 'balanca' && p.unidade === 'UN' && itensRef.current.find((i) => i.produto_id === p.id && i.origem !== 'balanca')
       if (igual) {
         const q = igual.quantidade + quantidade
         await sb.from('venda_itens').update({ quantidade: q, total: +(q * igual.preco_unit).toFixed(2) }).eq('id', igual.id)
@@ -88,13 +96,13 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
       }
       bip(); setFlash(p.id); setTimeout(() => setFlash(null), 600)
       await carregar(id)
-    } finally { ocupado.current = false }
+    }
   }
 
   function onCode(raw: string) {
     if (!cfg) return
     const l = interpretar(raw, cfg, produtos)
-    if (l.tipo === 'comanda') return abrirComanda(l.numero)
+    if (l.tipo === 'comanda') { fila.current = fila.current.then(() => abrirComanda(l.numero)).catch(() => {}); return }
     if (l.tipo === 'balanca') {
       if (l.erro || !l.produto) { bip(false); return toast(l.erro!, true) }
       toast(`${l.produto.nome} · ${kg(l.quantidade!)} · ${R(l.total!)}`)
