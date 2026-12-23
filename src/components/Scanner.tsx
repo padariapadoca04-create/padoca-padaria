@@ -17,8 +17,8 @@ export const Scanner = forwardRef<ScannerRef, { onCode: (c: string) => void; pla
       inp.current?.focus()
       const h = (e: MouseEvent) => {
         const t = e.target as HTMLElement
-        if (t.closest('input,select,textarea,.modal,.ov')) return
-        setTimeout(() => inp.current?.focus(), 0)
+        if (t.closest('input,select,textarea,label,.modal,.ov')) return
+        setTimeout(() => { if (!document.querySelector('.ov.on')) inp.current?.focus() }, 0)
       }
       document.addEventListener('click', h)
       return () => document.removeEventListener('click', h)
