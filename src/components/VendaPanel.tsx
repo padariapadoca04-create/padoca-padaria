@@ -50,6 +50,13 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
   }, [venda?.id, carregar])
   const fimRef = useRef(fim); fimRef.current = fim
 
+  useEffect(() => {
+    if (!cartOpen) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.ov.on')) setCartOpen(false) }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [cartOpen])
+
   const limpar = () => { setVenda(null); vendaRef.current = null; itensRef.current = []; setItens([]); setCartOpen(false); scan.current?.focus() }
 
   const abrirComanda = useCallback(async (n: number) => {

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 const S = ({ d, w = 1.8 }: { d: string; w?: number }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: d }} />
@@ -39,15 +39,20 @@ export const ICONES: Record<string, { nome: string; svg: JSX.Element }> = {
 export function Modal({ open, onClose, title, lead, wide, children }: {
   open: boolean; onClose: () => void; title?: string; lead?: string; wide?: boolean; children: ReactNode
 }) {
+  const meu = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const todas = document.querySelectorAll('.ov.on')
+      if (todas[todas.length - 1] === meu.current) onClose()
+    }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [open, onClose])
   if (!open) return null
   return (
-    <div className="ov on" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="ov on" ref={meu} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={'modal' + (wide ? ' wide' : '')}>
         <button className="x" onClick={onClose} aria-label="Fechar">✕</button>
         {title && <h3>{title}</h3>}

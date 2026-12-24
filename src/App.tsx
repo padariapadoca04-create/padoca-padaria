@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { sb } from './lib/supabase'
+import { instalarVoltar } from './lib/voltar'
 import { AppProvider, useApp } from './store'
 import { Ico } from './components/ui'
 import { VendaPanel } from './components/VendaPanel'
@@ -31,9 +32,17 @@ export default function App() {
 
 function Shell() {
   const { cfg } = useApp()
-  const [tela, setTela] = useState<Tela>(() => (localStorage.getItem('tela') as Tela) || 'vender')
+  const [tela, setTelaRaw] = useState<Tela>(() => (localStorage.getItem('tela') as Tela) || 'vender')
   const [abrir, setAbrir] = useState<number | null>(null)
+  const pilha = useRef<Tela[]>([])
+  const telaRef = useRef(tela); telaRef.current = tela
+  const setTela = (t: Tela) => { if (t !== telaRef.current) pilha.current.push(telaRef.current); setTelaRaw(t) }
   useEffect(() => { try { localStorage.setItem('tela', tela) } catch {} }, [tela])
+  useEffect(() => instalarVoltar(() => {
+    const ant = pilha.current.pop() || (telaRef.current !== 'vender' ? 'vender' : null)
+    if (!ant) return false
+    setTelaRaw(ant); return true
+  }), [])
 
   return (
     <div className="app">
