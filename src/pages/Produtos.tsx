@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { sb, erroMsg, type Produto } from '../lib/supabase'
-import { R, num, CATEGORIAS } from '../lib/util'
+import { R, num } from '../lib/util'
 import { lerItensMGV, gerarItensMGV, baixarArquivo, type ItemMGV } from '../lib/mgv'
 import { useApp } from '../store'
 import { Modal } from '../components/ui'
@@ -61,7 +61,8 @@ export default function Produtos() {
 }
 
 function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: () => void; onSaved: () => void }) {
-  const { toast } = useApp()
+  const { toast, categorias } = useApp()
+  const nomesCat = Array.from(new Set([...categorias.map((c) => c.nome), p.categoria || ''].filter(Boolean)))
   const [f, setF] = useState<any>({ ...p, preco: String(p.preco ?? '').replace('.', ','), estoque: String(p.estoque ?? 0).replace('.', ','), custo: p.custo == null ? '' : String(p.custo).replace('.', ',') })
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
@@ -86,7 +87,7 @@ function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: () => v
       <div className="g2f">
         <div className="fld span2"><label>Nome</label><input value={f.nome} onChange={set('nome')} autoFocus /></div>
         <div className="fld"><label>Complemento (ex.: 600 ml)</label><input value={f.sub || ''} onChange={set('sub')} /></div>
-        <div className="fld"><label>Categoria</label><select value={f.categoria} onChange={set('categoria')}>{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</select></div>
+        <div className="fld"><label>Categoria</label><select value={f.categoria} onChange={set('categoria')}>{nomesCat.map((c) => <option key={c}>{c}</option>)}</select></div>
         <div className="fld"><label>Vende por</label><select value={f.unidade} onChange={set('unidade')}><option value="UN">Unidade</option><option value="KG">Quilo (balança)</option></select></div>
         <div className="fld"><label>Preço (R$){f.unidade === 'KG' ? ' por kg' : ''}</label><input inputMode="decimal" value={f.preco} onChange={set('preco')} /></div>
         <div className="fld"><label>Código na balança (PLU)</label><input inputMode="numeric" value={f.plu ?? ''} onChange={set('plu')} placeholder="Ex.: 7" /></div>

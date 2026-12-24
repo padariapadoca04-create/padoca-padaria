@@ -18,6 +18,7 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
   const [fim, setFim] = useState<{ venda: Venda; itens: Item[] } | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
   const [flash, setFlash] = useState<string | null>(null)
+  const [busca, setBusca] = useState('')
   const scan = useRef<ScannerRef>(null)
   const vendaRef = useRef<Venda | null>(null); vendaRef.current = venda
 
@@ -140,6 +141,15 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
     toast('Venda cancelada'); limpar()
   }
 
+  const nz = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const termo = nz(busca.trim())
+  const buscando = termo.length >= 2 && !/^\d+$/.test(termo) && !/^(cmd|c|m)\d+$/.test(termo)
+  const achados = buscando ? produtos.filter((p) => p.ativo && nz(p.nome + ' ' + (p.sub || '') + ' ' + p.categoria).includes(termo)) : []
+  const sugestoes = achados.slice(0, 8).map((p) => ({
+    id: p.id, titulo: nomeProduto(p), img: p.imagem_url,
+    sub: R(p.preco) + (p.unidade === 'KG' ? '/kg' : '') + (p.plu != null ? ` · balança cód. ${p.plu}` : '') + ` · ${p.categoria}`,
+  }))
+
   const total = itens.reduce((a, i) => a + i.total, 0)
   const q = itens.length
   const titulo = venda?.comanda_numero ? nomeComanda(venda.comanda_numero) : modo === 'caixa' ? 'Venda de balcão' : 'Nenhuma comanda'
@@ -147,7 +157,8 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
   return (
     <div className="pdv">
       <div className="left">
-        <Scanner ref={scan} onCode={onCode}
+        <Scanner ref={scan} onCode={onCode} onBusca={setBusca} sugestoes={sugestoes}
+          onEscolher={(id) => { const p = produtos.find((x) => x.id === id); if (p) escolher(p) }}
           placeholder={modo === 'atendente' && !venda ? 'Bipe a comanda do cliente' : undefined} />
         {modo === 'atendente' && (
           <div className={'passo' + (venda ? ' ok' : '')}>
@@ -156,7 +167,12 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
               : <>1️⃣ Bipe a <b>comanda</b> (ou digite c15 / m3) &nbsp;·&nbsp; 2️⃣ Bipe as <b>etiquetas</b></>}
           </div>
         )}
-        <ProdutoGrid produtos={produtos} onPick={(p) => escolher(p)} />
+        {buscando
+          ? <>
+              <p className="note">{achados.length ? `Resultado pra “${busca.trim()}” — toque pra adicionar` : `Nada encontrado pra “${busca.trim()}”`}</p>
+              <ProdutoGrid produtos={achados} onPick={(p) => escolher(p)} semAbas />
+            </>
+          : <ProdutoGrid produtos={produtos} onPick={(p) => escolher(p)} />}
       </div>
 
       <aside className={'cart' + (cartOpen ? ' open' : '')}>

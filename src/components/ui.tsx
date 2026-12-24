@@ -21,6 +21,21 @@ export const Ico = {
   Mercearia: <S w={1.6} d='<path d="M6 7h12l-1 13H7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>' />,
 }
 
+export const ICONES: Record<string, { nome: string; svg: JSX.Element }> = {
+  pao: { nome: 'Pão', svg: Ico['Pães'] },
+  salgado: { nome: 'Salgado', svg: Ico.Salgados },
+  doce: { nome: 'Bolo / doce', svg: Ico.Doces },
+  frio: { nome: 'Frios', svg: Ico.Frios },
+  bebida: { nome: 'Bebida', svg: Ico.Bebidas },
+  mercearia: { nome: 'Sacola', svg: Ico.Mercearia },
+  cafe: { nome: 'Café', svg: <S w={1.6} d='<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>' /> },
+  pizza: { nome: 'Pizza', svg: <S w={1.6} d='<path d="M12 21L3 6a14 14 0 0 1 18 0z"/><circle cx="10" cy="10" r="1.2"/><circle cx="14" cy="13" r="1.2"/><circle cx="12" cy="16" r=".8"/>' /> },
+  lanche: { nome: 'Lanche', svg: <S w={1.6} d='<path d="M4 11a8 5 0 0 1 16 0z"/><path d="M3 14h18M5 17h14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/>' /> },
+  sorvete: { nome: 'Sorvete', svg: <S w={1.6} d='<path d="M8 11l4 11 4-11"/><path d="M7 11a5 5 0 0 1 10 0z"/>' /> },
+  ovo: { nome: 'Ovos / matinal', svg: <S w={1.6} d='<path d="M12 3c-4 0-7 6-7 10a7 7 0 0 0 14 0c0-4-3-10-7-10z"/>' /> },
+  estrela: { nome: 'Destaque', svg: <S w={1.6} d='<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>' /> },
+}
+
 export function Modal({ open, onClose, title, lead, wide, children }: {
   open: boolean; onClose: () => void; title?: string; lead?: string; wide?: boolean; children: ReactNode
 }) {

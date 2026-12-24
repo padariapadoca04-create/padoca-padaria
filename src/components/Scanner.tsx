@@ -4,8 +4,14 @@ import { Ico, Modal } from './ui'
 export type ScannerRef = { focus: () => void }
 
 /** Campo que recebe o leitor USB (digita + Enter) e botão da câmera */
-export const Scanner = forwardRef<ScannerRef, { onCode: (c: string) => void; placeholder?: string; autoFocus?: boolean }>(
-  function Scanner({ onCode, placeholder, autoFocus = true }, ref) {
+export type Sugestao = { id: string; titulo: string; sub: string; img?: string | null }
+export const Scanner = forwardRef<ScannerRef, {
+  onCode: (c: string) => void; placeholder?: string; autoFocus?: boolean
+  onBusca?: (t: string) => void; sugestoes?: Sugestao[]; onEscolher?: (id: string) => void
+}>(
+  function Scanner({ onCode, placeholder, autoFocus = true, onBusca, sugestoes = [], onEscolher }, ref) {
+    const [sel, setSel] = useState(0)
+    const limpar = () => { if (inp.current) inp.current.value = ''; onBusca?.(''); setSel(0) }
     const inp = useRef<HTMLInputElement>(null)
     const [cam, setCam] = useState(false)
     const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 901px)').matches
@@ -31,11 +37,16 @@ export const Scanner = forwardRef<ScannerRef, { onCode: (c: string) => void; pla
           <input
             ref={inp}
             autoComplete="off"
-            placeholder={placeholder || 'Bipe a etiqueta, a comanda ou digite o código'}
+            placeholder={placeholder || 'Bipe a etiqueta, a comanda ou digite o nome do produto'}
+            onChange={(e) => { onBusca?.(e.target.value); setSel(0) }}
             onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' && sugestoes.length) { e.preventDefault(); setSel((s) => Math.min(s + 1, sugestoes.length - 1)) }
+              if (e.key === 'ArrowUp' && sugestoes.length) { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)) }
+              if (e.key === 'Escape') limpar()
               if (e.key === 'Enter') {
                 const v = (e.target as HTMLInputElement).value
-                ;(e.target as HTMLInputElement).value = ''
+                if (sugestoes.length && onEscolher) { const id = sugestoes[sel]?.id; limpar(); if (id) onEscolher(id); return }
+                limpar()
                 if (v.trim()) onCode(v.trim())
               }
             }}
@@ -43,6 +54,17 @@ export const Scanner = forwardRef<ScannerRef, { onCode: (c: string) => void; pla
           <span className="sep" />
           <button type="button" className="camb og" onClick={() => setCam(true)} aria-label="Ler pela câmera">{Ico.camera}</button>
         </label>
+        {sugestoes.length > 0 && (
+          <div className="sugs">
+            {sugestoes.map((s, i) => (
+              <button key={s.id} type="button" className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)}
+                onClick={() => { limpar(); onEscolher?.(s.id); inp.current?.focus() }}>
+                {s.img ? <img src={s.img} alt="" /> : <span className="pimg" />}
+                <span><b>{s.titulo}</b><small>{s.sub}</small></span>
+              </button>
+            ))}
+          </div>
+        )}
         {cam && <Camera onClose={() => setCam(false)} onCode={(c) => { setCam(false); onCode(c) }} />}
       </div>
     )

@@ -23,6 +23,7 @@ export type Item = {
   unidade: string; preco_unit: number; total: number; origem: string; codigo_lido: string | null; criado_em: string
 }
 export type Comanda = { numero: number; tipo: 'cartao' | 'mesa'; nome: string | null; ativo: boolean }
+export type Categoria = { id: number; nome: string; icone: string; ordem: number; ativo: boolean }
 export type Config = {
   id: number; razao_social: string; nome_fantasia: string; cnpj: string | null
   balanca_digitos: number; balanca_tipo: 'preco' | 'peso'; nfce_ambiente: string; nfce_ativa: boolean

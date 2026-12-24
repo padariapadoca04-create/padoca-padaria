@@ -4,6 +4,7 @@ import { sb, erroMsg } from '../lib/supabase'
 import { R, kg, lerEtiqueta, codigoComanda, nomeComanda } from '../lib/util'
 import { useApp } from '../store'
 import { Modal } from '../components/ui'
+import { CategoriasBox } from '../components/Categorias'
 
 export default function Ajustes() {
   const { cfg, produtos, comandas, salvarCfg, recarregar, toast } = useApp()
@@ -69,6 +70,8 @@ export default function Ajustes() {
             </div>
           )}
         </div>
+
+        <CategoriasBox />
 
         <div className="box">
           <h4>🎫 Comandas e mesas</h4>
