@@ -342,3 +342,4 @@ tr.off td{opacity:.5}
 .tbl .r{text-align:right;white-space:nowrap}
 .cupom.rel{max-width:420px;margin:12px auto 0}
 .barra{display:block;height:10px;background:#111;border-radius:2px;min-width:2px}
+.mbar.vazio{background:#21160f;border:1px solid rgba(244,123,32,.5);box-shadow:none}

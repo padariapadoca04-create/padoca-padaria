@@ -218,8 +218,8 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
         </div>
       </aside>
 
-      <button className={'mbar' + (q || venda ? '' : ' hide')} onClick={() => setCartOpen(true)}>
-        <span>{titulo} · {q} {q === 1 ? 'item' : 'itens'}</span><span>{R(total)} ›</span>
+      <button className={'mbar' + (q || venda || modo === 'caixa' ? '' : ' hide') + (q ? '' : ' vazio')} onClick={() => setCartOpen(true)}>
+        <span>{q ? `${titulo} · ${q} ${q === 1 ? 'item' : 'itens'}` : '💰 Caixa · venda vazia'}</span><span>{R(total)} ›</span>
       </button>
 
       <PesoModal p={peso} onClose={() => setPeso(null)} onOk={(p, kgv) => { setPeso(null); addItem(p, kgv, kgv * p.preco, 'manual') }} />

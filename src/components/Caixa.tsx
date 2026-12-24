@@ -262,7 +262,9 @@ function VendaDetalhe({ venda, itens, onClose, onEstornado }: { venda: Venda; it
 function FecharModal({ cx, vendas, itens, movs, onClose, onFechado }: { cx: Caixa; vendas: Venda[]; itens: Item[]; movs: Mov[]; onClose: () => void; onFechado: (r: Resumo) => void }) {
   const { toast } = useApp()
   const [contado, setContado] = useState('')
-  const [troco, setTroco] = useState(cx.troco_inicial ? String(cx.troco_inicial).replace('.', ',') : '')
+  const esperado0 = montarResumo(cx, vendas, itens, movs, null, 0).dinheiro_esperado
+  const sug = Math.max(0, Math.min(cx.troco_inicial, esperado0))
+  const [troco, setTroco] = useState(sug ? String(sug).replace('.', ',') : '')
   const [salvando, setSalvando] = useState(false)
   const pre = montarResumo(cx, vendas, itens, movs, contado ? num(contado) : null, num(troco))
   async function confirmar() {
@@ -327,21 +329,21 @@ export function RelatorioModal({ r, onClose }: { r: Resumo; onClose: () => void 
           {r.despesas > 0 && <L a="− Despesas" b={R(r.despesas)} />}
           <L a="= Esperado" b={R(r.dinheiro_esperado)} n />
           {r.dinheiro_contado != null && <L a="Contado" b={R(r.dinheiro_contado)} />}
-          {r.diferenca != null && <L a={r.diferenca >= 0 ? 'Sobra' : 'Falta'} b={R(Math.abs(r.diferenca))} n />}
+          {r.diferenca != null && <L a={r.diferenca === 0 ? 'Diferença (bateu)' : r.diferenca > 0 ? 'Sobra' : 'Falta'} b={R(Math.abs(r.diferenca))} n />}
           <L a="Troco p/ próximo dia" b={R(r.troco_proximo)} n />
         </tbody></table>
         {r.movimentos.length > 0 && <><hr /><div className="c"><b>SANGRIAS / DESPESAS / REFORÇOS</b></div>
           <table><tbody>{r.movimentos.map((m, i) => <L key={i} a={`${m.hora} ${NOME_MOV[m.tipo as Mov['tipo']]}${m.descricao ? ' - ' + m.descricao : ''}`} b={(m.tipo === 'reforco' ? '+' : '-') + R(m.valor)} />)}</tbody></table></>}
         {r.estornos.qtd > 0 && <><hr /><div className="c"><b>ESTORNOS ({r.estornos.qtd})</b></div>
           <table><tbody>{r.estornos.lista.map((e, i) => <L key={i} a={`${e.hora}${e.motivo ? ' - ' + e.motivo : ''}`} b={R(e.valor)} />)}<L a="Total estornado" b={R(r.estornos.valor)} n /></tbody></table></>}
-        <hr /><div className="c"><b>VENDAS POR HORA</b></div>
+        {r.por_hora.length > 0 && <><hr /><div className="c"><b>VENDAS POR HORA</b></div>
         <table><tbody>{r.por_hora.map((h) => (
           <tr key={h.hora}><td style={{ width: '34px' }}>{h.hora}</td><td><span className="barra" style={{ width: `${(h.valor / maxH) * 100}%` }} /></td><td className="r">{h.qtd}x {R(h.valor)}</td></tr>
-        ))}</tbody></table>
-        <hr /><div className="c"><b>PRODUTOS VENDIDOS</b></div>
-        <table><tbody>{r.por_produto.map((p, i) => <L key={i} a={`${p.descricao} (${qtdFmt(p.qtd, p.unidade)})`} b={R(p.valor)} />)}</tbody></table>
-        <hr /><div className="c"><b>TODAS AS VENDAS</b></div>
-        <table><tbody>{r.vendas.slice().reverse().map((v, i) => <L key={i} a={`${v.hora} ${v.origem} · ${v.pagamento}${v.nota ? ' · NFC-e' : ''}`} b={R(v.valor)} />)}</tbody></table>
+        ))}</tbody></table></>}
+        {r.por_produto.length > 0 && <><hr /><div className="c"><b>PRODUTOS VENDIDOS</b></div>
+        <table><tbody>{r.por_produto.map((p, i) => <L key={i} a={`${p.descricao} (${qtdFmt(p.qtd, p.unidade)})`} b={R(p.valor)} />)}</tbody></table></>}
+        {r.vendas.length > 0 && <><hr /><div className="c"><b>TODAS AS VENDAS</b></div>
+        <table><tbody>{r.vendas.slice().reverse().map((v, i) => <L key={i} a={`${v.hora} ${v.origem} · ${v.pagamento}${v.nota ? ' · NFC-e' : ''}`} b={R(v.valor)} />)}</tbody></table></>}
         <hr /><div className="c">Conferido por: ____________________</div>
       </div>
     </Modal>
