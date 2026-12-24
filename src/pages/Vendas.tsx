@@ -12,7 +12,7 @@ export default function Vendas() {
 
   useEffect(() => {
     const ini = new Date(dia + 'T00:00:00'), fim = new Date(dia + 'T23:59:59.999')
-    sb.from('vendas').select('*').eq('status', 'finalizada')
+    sb.from('vendas').select('*').in('status', ['finalizada', 'estornada'])
       .gte('finalizado_em', ini.toISOString()).lte('finalizado_em', fim.toISOString())
       .order('finalizado_em', { ascending: false })
       .then(({ data }) => setVendas((data || []).map((v: any) => ({ ...v, total: +v.total }))))
@@ -23,9 +23,10 @@ export default function Vendas() {
     setVer({ venda: v, itens: (data || []).map((x: any) => ({ ...x, quantidade: +x.quantidade, preco_unit: +x.preco_unit, total: +x.total })) })
   }
 
-  const tot = vendas.reduce((a, v) => a + v.total, 0)
-  const nf = vendas.filter((v) => v.com_nota).reduce((a, v) => a + v.total, 0)
-  const porForma = vendas.reduce((m: any, v) => ((m[v.pagamento || '—'] = (m[v.pagamento || '—'] || 0) + v.total), m), {})
+  const vOk = vendas.filter((v) => v.status === 'finalizada')
+  const tot = vOk.reduce((a, v) => a + v.total, 0)
+  const nf = vOk.filter((v) => v.com_nota).reduce((a, v) => a + v.total, 0)
+  const porForma = vOk.reduce((m: any, v) => ((m[v.pagamento || '—'] = (m[v.pagamento || '—'] || 0) + v.total), m), {})
 
   return (
     <div className="page">
@@ -35,7 +36,7 @@ export default function Vendas() {
       </div>
       <div className="kp">
         <div className="kpi"><small>Faturado</small><b>{R(tot)}</b></div>
-        <div className="kpi"><small>Vendas</small><b>{vendas.length}</b></div>
+        <div className="kpi"><small>Vendas</small><b>{vOk.length}</b></div>
         <div className="kpi"><small>Com NFC-e</small><b>{R(nf)}</b></div>
         <div className="kpi"><small>Sem nota</small><b>{R(tot - nf)}</b></div>
       </div>
@@ -46,12 +47,12 @@ export default function Vendas() {
         <thead><tr><th>Hora</th><th>Origem</th><th className="hm">Pagamento</th><th>Total</th><th>Nota</th></tr></thead>
         <tbody>
           {vendas.map((v) => (
-            <tr key={v.id} onClick={() => abrir(v)} className="click">
+            <tr key={v.id} onClick={() => abrir(v)} className={'click' + (v.status === 'estornada' ? ' off' : '')}>
               <td>{hora(v.finalizado_em!)}</td>
               <td>{v.comanda_numero ? nomeComanda(v.comanda_numero) : 'Balcão'}</td>
               <td className="hm">{v.pagamento}</td>
               <td><b>{R(v.total)}</b></td>
-              <td>{v.com_nota ? <span className="badge y">NFC-e {v.nfce_status === 'autorizada' ? 'nº ' + v.nfce_numero : 'pendente'}</span> : <span className="badge s">Sem nota</span>}</td>
+              <td>{v.status === 'estornada' ? <span className="badge red">Estornada</span> : v.com_nota ? <span className="badge y">NFC-e {v.nfce_status === 'autorizada' ? 'nº ' + v.nfce_numero : 'pendente'}</span> : <span className="badge s">Sem nota</span>}</td>
             </tr>
           ))}
           {!vendas.length && <tr><td colSpan={5} className="note center">Nenhuma venda nesse dia.</td></tr>}

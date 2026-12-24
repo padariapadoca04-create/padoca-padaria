@@ -6,6 +6,7 @@ import { Scanner, type ScannerRef } from './Scanner'
 import { ProdutoGrid } from './ProdutoGrid'
 import { Modal } from './ui'
 import { Pagamento, Resultado } from './Pagamento'
+import { CaixaModal } from './Caixa'
 
 type Props = { modo: 'caixa' | 'atendente'; abrir?: number | null; onAberto?: () => void }
 
@@ -19,6 +20,7 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
   const [cartOpen, setCartOpen] = useState(false)
   const [flash, setFlash] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
+  const [verCaixa, setVerCaixa] = useState(false)
   const scan = useRef<ScannerRef>(null)
   const vendaRef = useRef<Venda | null>(null); vendaRef.current = venda
 
@@ -212,6 +214,7 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
           {modo === 'caixa' && venda?.comanda_numero && (
             <button className="btn ghost w mt" onClick={limpar}>Deixar comanda aberta</button>
           )}
+          {modo === 'caixa' && <button className="btn ghost w mt" onClick={() => setVerCaixa(true)}>💰 Ver caixa</button>}
         </div>
       </aside>
 
@@ -225,6 +228,7 @@ export function VendaPanel({ modo, abrir, onAberto }: Props) {
         <Pagamento venda={venda} total={total} onClose={() => setPagar(false)}
           onOk={(v) => { setPagar(false); setFim({ venda: v, itens }); }} />
       )}
+      {verCaixa && <CaixaModal onClose={() => setVerCaixa(false)} />}
       {fim && <Resultado venda={fim.venda} itens={fim.itens} onClose={() => { setFim(null); limpar() }} />}
     </div>
   )

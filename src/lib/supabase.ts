@@ -13,7 +13,7 @@ export type Produto = {
   estoque: number; custo: number | null; imagem_url: string | null; ativo: boolean
 }
 export type Venda = {
-  id: string; comanda_numero: number | null; status: 'aberta' | 'finalizada' | 'cancelada'
+  id: string; comanda_numero: number | null; status: 'aberta' | 'finalizada' | 'cancelada' | 'estornada'
   total: number; pagamento: string | null; valor_recebido: number | null; troco: number | null
   cpf: string | null; com_nota: boolean; nfce_status: string | null; nfce_numero: string | null
   criado_em: string; finalizado_em: string | null

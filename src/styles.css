@@ -332,3 +332,13 @@ tr.off td{opacity:.5}
 .edt{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);font-size:15px;display:grid;place-items:center;z-index:3;opacity:.85}
 .edt:hover{opacity:1;background:rgba(0,0,0,.8)}
 .btn.ghost.red{color:var(--red)}
+.sec{font-size:15px;margin:16px 0 8px}
+.badge.red{background:rgba(255,93,77,.15);color:var(--red)}
+.kpi.destaque{border-color:rgba(60,196,122,.5);background:linear-gradient(180deg,rgba(60,196,122,.12),rgba(60,196,122,.04))}
+.kpi.destaque b{color:var(--green)}
+.formas .red{color:var(--red);border-color:rgba(255,93,77,.4)}
+.troco.neg{background:rgba(255,93,77,.12);color:var(--red)}
+.ok.red-bg{background:rgba(255,93,77,.12);color:var(--red)}
+.tbl .r{text-align:right;white-space:nowrap}
+.cupom.rel{max-width:420px;margin:12px auto 0}
+.barra{display:block;height:10px;background:#111;border-radius:2px;min-width:2px}
