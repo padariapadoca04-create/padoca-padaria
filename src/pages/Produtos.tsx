@@ -5,7 +5,7 @@ import { lerItensMGV, gerarItensMGV, baixarArquivo, type ItemMGV } from '../lib/
 import { useApp } from '../store'
 import { Modal } from '../components/ui'
 
-const VAZIO: Partial<Produto> = { nome: '', sub: '', categoria: 'Pães', unidade: 'UN', preco: 0, ncm: '19059090', cfop: '5102', csosn: '102', estoque: 0, ativo: true, departamento: 1, validade_dias: 0 }
+export const VAZIO: Partial<Produto> = { nome: '', sub: '', categoria: 'Pães', unidade: 'UN', preco: 0, ncm: '19059090', cfop: '5102', csosn: '102', estoque: 0, ativo: true, departamento: 1, validade_dias: 0 }
 
 export default function Produtos() {
   const { produtos, recarregar, toast } = useApp()
@@ -60,11 +60,23 @@ export default function Produtos() {
   )
 }
 
-function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: () => void; onSaved: () => void }) {
+export function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: () => void; onSaved: () => void }) {
   const { toast, categorias } = useApp()
   const nomesCat = Array.from(new Set([...categorias.map((c) => c.nome), p.categoria || ''].filter(Boolean)))
   const [f, setF] = useState<any>({ ...p, preco: String(p.preco ?? '').replace('.', ','), estoque: String(p.estoque ?? 0).replace('.', ','), custo: p.custo == null ? '' : String(p.custo).replace('.', ',') })
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+
+  const [enviando, setEnviando] = useState(false)
+  async function enviarFoto(arq: File) {
+    setEnviando(true)
+    try {
+      const blob = await reduzir(arq)
+      const nome = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`
+      const { error } = await sb.storage.from('produtos').upload(nome, blob, { contentType: 'image/jpeg' })
+      if (error) throw error
+      setF((x: any) => ({ ...x, imagem_url: sb.storage.from('produtos').getPublicUrl(nome).data.publicUrl }))
+    } catch (e) { toast('Não deu pra enviar a foto: ' + erroMsg(e), true) } finally { setEnviando(false) }
+  }
 
   async function salvar() {
     if (!f.nome?.trim()) return toast('Coloque o nome', true)
@@ -100,7 +112,13 @@ function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: () => v
         <div className="fld"><label>CEST (se tiver ST)</label><input value={f.cest || ''} onChange={set('cest')} /></div>
         <div className="fld"><label>Departamento (MGV)</label><input inputMode="numeric" value={f.departamento ?? 1} onChange={set('departamento')} /></div>
         <div className="fld"><label>Validade em dias (etiqueta)</label><input inputMode="numeric" value={f.validade_dias ?? 0} onChange={set('validade_dias')} /></div>
-        <div className="fld span2"><label>Foto (link da imagem)</label><input value={f.imagem_url || ''} onChange={set('imagem_url')} placeholder="https://…" /></div>
+        <div className="fld span2"><label>Foto</label>
+          <div className="foto">
+            {f.imagem_url ? <img src={f.imagem_url} alt="" /> : <span className="pimg big">📷</span>}
+            <label className="btn ghost sm"><input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && enviarFoto(e.target.files[0])} />{enviando ? 'Enviando…' : f.imagem_url ? 'Trocar foto' : 'Enviar foto'}</label>
+            {f.imagem_url && <button type="button" className="lnk red" onClick={() => setF({ ...f, imagem_url: '' })}>Tirar foto</button>}
+          </div>
+        </div>
         <label className="chk span2"><input type="checkbox" checked={!!f.ativo} onChange={set('ativo')} /> Produto ativo (aparece no caixa)</label>
       </div>
       <div className="fin mt"><button className="btn gold" onClick={salvar}>Salvar produto</button></div>
@@ -219,4 +237,14 @@ function csv(t: string): string[][] {
     for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { r.push(c); c = '' } else c += ch }
     r.push(c); return r.map((x) => x.trim())
   })
+}
+
+/** Reduz a foto pra no máximo 900px (fica leve e rápida no caixa) */
+async function reduzir(arq: File): Promise<Blob> {
+  const img = await createImageBitmap(arq, { imageOrientation: 'from-image' } as any)
+  const esc = Math.min(1, 900 / Math.max(img.width, img.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.width * esc); c.height = Math.round(img.height * esc)
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+  return await new Promise((ok) => c.toBlob((b) => ok(b!), 'image/jpeg', 0.82))
 }

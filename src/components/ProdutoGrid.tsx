@@ -3,6 +3,7 @@ import type { Produto } from '../lib/supabase'
 import { useApp } from '../store'
 import { R } from '../lib/util'
 import { Ico, ICONES, Modal } from './ui'
+import { Editor, VAZIO } from '../pages/Produtos'
 
 function Card({ p, onPick, verMais, icone }: { p: Produto; onPick: (p: Produto) => void; verMais?: () => void; icone?: string }) {
   const pr = R(p.preco) + (p.unidade === 'KG' ? '/kg' : '')
@@ -39,6 +40,8 @@ export function ProdutoGrid({ produtos, onPick, semAbas }: { produtos: Produto[]
   const iconeDe = (nome: string) => categorias.find((c) => c.nome === nome)?.icone
   const [cat, setCat] = useState('Todos')
   const [beb, setBeb] = useState(false)
+  const [novo, setNovo] = useState(false)
+  const { recarregar, toast } = useApp()
   const ativos = useMemo(() => produtos.filter((p) => p.ativo), [produtos])
   const bebidas = ativos.filter((p) => p.categoria === 'Bebidas')
   // em "Todos": todos menos bebidas, e um card de bebida (com foto) que abre a lista
@@ -60,8 +63,16 @@ export function ProdutoGrid({ produtos, onPick, semAbas }: { produtos: Produto[]
         {lista.map((p) => (
           <Card key={p.id} p={p} icone={iconeDe(p.categoria)} onPick={onPick} verMais={!semAbas && cat === 'Todos' && p === capa && bebidas.length > 1 ? () => setBeb(true) : undefined} />
         ))}
-        {!lista.length && <p className="note">Nenhum produto nessa categoria.</p>}
+        {!semAbas && (
+          <button className="prod novo" onClick={() => setNovo(true)}>
+            <span className="nplus">+</span>
+            <b>Criar produto</b>
+            <small>{cat === 'Todos' ? 'Novo item no caixa' : `Em ${cat}`}</small>
+          </button>
+        )}
       </div>
+      {novo && <Editor p={{ ...VAZIO, categoria: cat === 'Todos' ? (cats[0]?.nome || 'Pães') : cat }} onClose={() => setNovo(false)}
+        onSaved={() => { setNovo(false); recarregar() }} />}
       <Modal open={beb} onClose={() => setBeb(false)} title="Bebidas" lead="Toque pra adicionar." wide>
         <div className="grid g2">{bebidas.map((p) => <Card key={p.id} p={p} icone={iconeDe(p.categoria)} onPick={(x) => onPick(x)} />)}</div>
       </Modal>

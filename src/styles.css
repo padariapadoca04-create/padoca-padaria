@@ -322,3 +322,10 @@ tr.off td{opacity:.5}
 .sugs img,.sugs .pimg{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:var(--card2)}
 .sugs b{display:block;font-size:15px}
 .sugs small{font-size:12px;color:var(--muted)}
+.prod.novo{align-items:center;justify-content:center;gap:6px;border:2px dashed rgba(244,123,32,.45);background:rgba(244,123,32,.04);text-align:center;color:#e8dbd1}
+.prod.novo:hover{border-color:var(--org);background:rgba(244,123,32,.1)}
+.prod.novo .nplus{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:36px;color:#fff;background:linear-gradient(180deg,var(--org2),var(--org));box-shadow:0 6px 18px rgba(244,123,32,.35)}
+.prod.novo b{font-size:17px;color:#fff}
+.prod.novo small{font-size:12px;color:var(--muted)}
+.foto{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.foto img,.pimg.big{width:72px;height:72px;border-radius:14px;object-fit:cover;display:grid;place-items:center;font-size:26px}
