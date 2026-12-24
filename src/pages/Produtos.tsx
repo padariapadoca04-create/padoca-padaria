@@ -78,6 +78,18 @@ export function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: 
     } catch (e) { toast('Não deu pra enviar a foto: ' + erroMsg(e), true) } finally { setEnviando(false) }
   }
 
+  async function apagar() {
+    if (!confirm(`Apagar ${p.nome}?`)) return
+    const { error } = await sb.from('produtos').delete().eq('id', p.id!)
+    if (error) {
+      // já tem venda/compra com ele: esconde em vez de apagar, pra não perder o histórico
+      const r = await sb.from('produtos').update({ ativo: false }).eq('id', p.id!)
+      if (r.error) return toast(erroMsg(r.error), true)
+      toast('Produto tinha vendas, então foi escondido do caixa (o histórico fica salvo)')
+    } else toast('Produto apagado')
+    onSaved()
+  }
+
   async function salvar() {
     if (!f.nome?.trim()) return toast('Coloque o nome', true)
     const d: any = {
@@ -121,7 +133,10 @@ export function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: 
         </div>
         <label className="chk span2"><input type="checkbox" checked={!!f.ativo} onChange={set('ativo')} /> Produto ativo (aparece no caixa)</label>
       </div>
-      <div className="fin mt"><button className="btn gold" onClick={salvar}>Salvar produto</button></div>
+      <div className="fin mt">
+        <button className="btn gold" onClick={salvar}>Salvar produto</button>
+        {p.id && <button className="btn ghost red" onClick={apagar}>🗑️ Apagar produto</button>}
+      </div>
     </Modal>
   )
 }

@@ -5,7 +5,7 @@ import { R } from '../lib/util'
 import { Ico, ICONES, Modal } from './ui'
 import { Editor, VAZIO } from '../pages/Produtos'
 
-function Card({ p, onPick, verMais, icone }: { p: Produto; onPick: (p: Produto) => void; verMais?: () => void; icone?: string }) {
+function Card({ p, onPick, verMais, icone, onEdit }: { p: Produto; onPick: (p: Produto) => void; verMais?: () => void; icone?: string; onEdit?: (p: Produto) => void }) {
   const pr = R(p.preco) + (p.unidade === 'KG' ? '/kg' : '')
   const click = () => (verMais ? verMais() : onPick(p))
   if (p.categoria === 'Bebidas' && p.imagem_url)
@@ -17,6 +17,7 @@ function Card({ p, onPick, verMais, icone }: { p: Produto; onPick: (p: Produto) 
           {verMais && <span className="more">Ver bebidas ›</span>}
         </span>
         <button className="add og" onClick={(e) => { e.stopPropagation(); onPick(p) }}>+</button>
+        {onEdit && <button className="edt" title="Editar ou apagar" onClick={(e) => { e.stopPropagation(); onEdit(p) }}>✏️</button>}
       </div>
     )
   return (
@@ -30,6 +31,7 @@ function Card({ p, onPick, verMais, icone }: { p: Produto; onPick: (p: Produto) 
         <i>{p.unidade === 'KG' ? <>{Ico.balanca} balança{p.plu != null ? ` · cód. ${p.plu}` : ''}</> : 'unidade'}</i>
       </span>
       <button className="add og" onClick={(e) => { e.stopPropagation(); onPick(p) }}>+</button>
+      {onEdit && <button className="edt" title="Editar ou apagar" onClick={(e) => { e.stopPropagation(); onEdit(p) }}>✏️</button>}
     </div>
   )
 }
@@ -40,7 +42,8 @@ export function ProdutoGrid({ produtos, onPick, semAbas }: { produtos: Produto[]
   const iconeDe = (nome: string) => categorias.find((c) => c.nome === nome)?.icone
   const [cat, setCat] = useState('Todos')
   const [beb, setBeb] = useState(false)
-  const [novo, setNovo] = useState(false)
+  const [novo, setNovo] = useState<string | null>(null)
+  const [editar, setEditar] = useState<Produto | null>(null)
   const { recarregar, toast } = useApp()
   const ativos = useMemo(() => produtos.filter((p) => p.ativo), [produtos])
   const bebidas = ativos.filter((p) => p.categoria === 'Bebidas')
@@ -61,21 +64,26 @@ export function ProdutoGrid({ produtos, onPick, semAbas }: { produtos: Produto[]
       </div>}
       <div className="grid">
         {lista.map((p) => (
-          <Card key={p.id} p={p} icone={iconeDe(p.categoria)} onPick={onPick} verMais={!semAbas && cat === 'Todos' && p === capa && bebidas.length > 1 ? () => setBeb(true) : undefined} />
+          <Card key={p.id} p={p} icone={iconeDe(p.categoria)} onPick={onPick} onEdit={setEditar} verMais={!semAbas && cat === 'Todos' && p === capa && bebidas.length > 1 ? () => setBeb(true) : undefined} />
         ))}
         {!semAbas && (
-          <button className="prod novo" onClick={() => setNovo(true)}>
+          <button className="prod novo" onClick={() => setNovo(cat === 'Todos' ? (cats[0]?.nome || 'Pães') : cat)}>
             <span className="nplus">+</span>
             <b>Criar produto</b>
             <small>{cat === 'Todos' ? 'Novo item no caixa' : `Em ${cat}`}</small>
           </button>
         )}
       </div>
-      {novo && <Editor p={{ ...VAZIO, categoria: cat === 'Todos' ? (cats[0]?.nome || 'Pães') : cat }} onClose={() => setNovo(false)}
-        onSaved={() => { setNovo(false); recarregar() }} />}
       <Modal open={beb} onClose={() => setBeb(false)} title="Bebidas" lead="Toque pra adicionar." wide>
-        <div className="grid g2">{bebidas.map((p) => <Card key={p.id} p={p} icone={iconeDe(p.categoria)} onPick={(x) => onPick(x)} />)}</div>
+        <div className="grid g2">{bebidas.map((p) => <Card key={p.id} p={p} icone={iconeDe(p.categoria)} onPick={(x) => onPick(x)} onEdit={setEditar} />)}
+          <button className="prod novo" onClick={() => setNovo('Bebidas')}>
+            <span className="nplus">+</span><b>Criar bebida</b><small>Em Bebidas</small>
+          </button></div>
       </Modal>
+      {novo && <Editor p={{ ...VAZIO, categoria: novo }} onClose={() => setNovo(null)}
+        onSaved={() => { setNovo(null); recarregar() }} />}
+      {editar && <Editor p={{ ...editar }} onClose={() => setEditar(null)}
+        onSaved={() => { setEditar(null); recarregar() }} />}
     </>
   )
 }
