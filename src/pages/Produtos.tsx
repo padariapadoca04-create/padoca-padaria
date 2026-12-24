@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { sb, erroMsg, type Produto } from '../lib/supabase'
-import { R, num } from '../lib/util'
+import { R, num, gerarCodigoInterno } from '../lib/util'
+import { EtiquetaModal } from '../components/Etiqueta'
 import { lerItensMGV, gerarItensMGV, baixarArquivo, type ItemMGV } from '../lib/mgv'
 import { useApp } from '../store'
 import { Modal } from '../components/ui'
@@ -12,6 +13,16 @@ export default function Produtos() {
   const [busca, setBusca] = useState('')
   const [ed, setEd] = useState<Partial<Produto> | null>(null)
   const [imp, setImp] = useState(false)
+  const semCodigo = produtos.filter((p) => p.ativo && p.unidade === 'UN' && !p.ean)
+  async function gerarTodos() {
+    if (!confirm(`Criar código de barras pra ${semCodigo.length} produto(s) sem código?`)) return
+    const usados = produtos.map((p) => p.ean)
+    for (const p of semCodigo) {
+      const cod = gerarCodigoInterno(usados); usados.push(cod)
+      await sb.from('produtos').update({ ean: cod }).eq('id', p.id)
+    }
+    toast(`${semCodigo.length} códigos criados`); recarregar()
+  }
 
   const lista = useMemo(() => {
     const b = busca.toLowerCase().trim()
@@ -32,6 +43,7 @@ export default function Produtos() {
         <div className="acts">
           <button className="btn ghost" onClick={() => setImp(true)}>⬆️ Importar</button>
           <button className="btn ghost" onClick={exportarMGV}>⚖️ Enviar pro MGV</button>
+          {semCodigo.length > 0 && <button className="btn ghost" onClick={gerarTodos}>🏷️ Gerar códigos ({semCodigo.length})</button>}
           <button className="btn gold" onClick={() => setEd({ ...VAZIO })}>+ Novo produto</button>
         </div>
       </div>
@@ -61,7 +73,9 @@ export default function Produtos() {
 }
 
 export function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: () => void; onSaved: () => void }) {
-  const { toast, categorias } = useApp()
+  const { toast, categorias, produtos } = useApp()
+  const [etq, setEtq] = useState(false)
+  const gerar = () => gerarCodigoInterno(produtos.filter((x) => x.id !== p.id).map((x) => x.ean))
   const nomesCat = Array.from(new Set([...categorias.map((c) => c.nome), p.categoria || ''].filter(Boolean)))
   const [f, setF] = useState<any>({ ...p, preco: String(p.preco ?? '').replace('.', ','), estoque: String(p.estoque ?? 0).replace('.', ','), custo: p.custo == null ? '' : String(p.custo).replace('.', ',') })
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
@@ -92,9 +106,12 @@ export function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: 
 
   async function salvar() {
     if (!f.nome?.trim()) return toast('Coloque o nome', true)
+    // vendido por unidade e sem código: cria um automático
+    let ean = f.ean?.trim() || null
+    if (!ean && f.unidade === 'UN') ean = gerar()
     const d: any = {
       nome: f.nome.trim(), sub: f.sub?.trim() || null, categoria: f.categoria, unidade: f.unidade,
-      preco: num(f.preco), plu: f.plu === '' || f.plu == null ? null : parseInt(f.plu), ean: f.ean?.trim() || null,
+      preco: num(f.preco), plu: f.plu === '' || f.plu == null ? null : parseInt(f.plu), ean,
       departamento: parseInt(f.departamento) || 1, validade_dias: parseInt(f.validade_dias) || 0,
       ncm: (f.ncm || '').replace(/\D/g, ''), cfop: f.cfop, csosn: f.csosn, cest: (f.cest || '').replace(/\D/g, '') || null,
       estoque: num(f.estoque), custo: f.custo === '' ? null : num(f.custo), imagem_url: f.imagem_url?.trim() || null,
@@ -115,7 +132,13 @@ export function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: 
         <div className="fld"><label>Vende por</label><select value={f.unidade} onChange={set('unidade')}><option value="UN">Unidade</option><option value="KG">Quilo (balança)</option></select></div>
         <div className="fld"><label>Preço (R$){f.unidade === 'KG' ? ' por kg' : ''}</label><input inputMode="decimal" value={f.preco} onChange={set('preco')} /></div>
         <div className="fld"><label>Código na balança (PLU)</label><input inputMode="numeric" value={f.plu ?? ''} onChange={set('plu')} placeholder="Ex.: 7" /></div>
-        <div className="fld"><label>Código de barras (EAN)</label><input inputMode="numeric" value={f.ean || ''} onChange={set('ean')} /></div>
+        <div className="fld"><label>Código de barras</label>
+          <div className="inrow">
+            <input inputMode="numeric" value={f.ean || ''} onChange={set('ean')} placeholder={f.unidade === 'UN' ? 'Vazio = cria automático' : 'Bipe ou digite'} />
+            <button type="button" className="btn ghost sm" onClick={() => setF({ ...f, ean: gerar() })}>Gerar</button>
+            {f.ean && <button type="button" className="btn ghost sm" title="Etiqueta" onClick={() => setEtq(true)}>🏷️</button>}
+          </div>
+        </div>
         <div className="fld"><label>Estoque</label><input inputMode="decimal" value={f.estoque} onChange={set('estoque')} /></div>
         <div className="fld"><label>Custo (R$)</label><input inputMode="decimal" value={f.custo} onChange={set('custo')} /></div>
         <div className="fld"><label>NCM</label><input value={f.ncm || ''} onChange={set('ncm')} /></div>
@@ -133,6 +156,7 @@ export function Editor({ p, onClose, onSaved }: { p: Partial<Produto>; onClose: 
         </div>
         <label className="chk span2"><input type="checkbox" checked={!!f.ativo} onChange={set('ativo')} /> Produto ativo (aparece no caixa)</label>
       </div>
+      {etq && <EtiquetaModal p={{ nome: f.nome || 'Produto', sub: f.sub, preco: num(f.preco), unidade: f.unidade, ean: f.ean }} onClose={() => setEtq(false)} />}
       <div className="fin mt">
         <button className="btn gold" onClick={salvar}>Salvar produto</button>
         {p.id && <button className="btn ghost red" onClick={apagar}>🗑️ Apagar produto</button>}

@@ -66,11 +66,25 @@ export function lerEtiqueta(code: string, cfg: Pick<Config, 'balanca_digitos' | 
   return r
 }
 
+/** Código de barras interno (EAN-13 começando com 2900) pra produto feito na padaria */
+export function gerarCodigoInterno(existentes: Iterable<string | null | undefined>) {
+  const usados = new Set([...existentes].filter(Boolean) as string[])
+  for (let i = 0; i < 1000; i++) {
+    const base = '2900' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0')
+    const cod = base + ean13dv(base)
+    if (!usados.has(cod)) return cod
+  }
+  throw new Error('Não consegui gerar um código')
+}
+
 export function interpretar(raw: string, cfg: Config, produtos: Produto[]): Leitura {
   const s = raw.trim()
   const c = lerComanda(s)
   if (c != null) return { tipo: 'comanda', numero: c }
   if (/^\d+$/.test(s)) {
+    // código cadastrado no produto tem prioridade sobre a etiqueta da balança
+    const exato = produtos.find((x) => x.ean === s)
+    if (exato) return { tipo: 'ean', codigo: s, produto: exato }
     const et = lerEtiqueta(s, cfg, produtos)
     if (et) return et
     const p = produtos.find((x) => x.ean === s) || produtos.find((x) => x.plu != null && String(x.plu) === s)
